@@ -1,0 +1,468 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[spanish]{babel}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[a4paper,margin=2.2cm]{geometry}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{listings}
+\usepackage{tcolorbox}
+\usepackage{setspace}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue!50!black,
+    urlcolor=blue!60!black
+}
+
+\definecolor{cTitle}{HTML}{1F3A5F}
+\definecolor{cSub}{HTML}{2C5F8A}
+\definecolor{cBox}{HTML}{F4F8FC}
+\definecolor{cCodeBg}{HTML}{F7F7F7}
+\definecolor{cCodeKw}{HTML}{7B1FA2}
+\definecolor{cCodeCom}{HTML}{546E7A}
+\definecolor{cCodeStr}{HTML}{00695C}
+
+\titleformat{\section}{\Large\bfseries\color{cTitle}}{\thesection}{0.8em}{}
+\titleformat{\subsection}{\large\bfseries\color{cSub}}{\thesubsection}{0.6em}{}
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\textit{Apuntes MP -- Herencia y Polimorfismo}}
+\rhead{\textit{Jeroquest}}
+\cfoot{\thepage}
+
+\setstretch{1.1}
+
+\lstdefinestyle{javaStyle}{
+    language=Java,
+    basicstyle=\ttfamily\small,
+    backgroundcolor=\color{cCodeBg},
+    keywordstyle=\color{cCodeKw}\bfseries,
+    commentstyle=\color{cCodeCom}\itshape,
+    stringstyle=\color{cCodeStr},
+    numbers=left,
+    numberstyle=\tiny\color{gray},
+    stepnumber=1,
+    numbersep=8pt,
+    showstringspaces=false,
+    tabsize=4,
+    breaklines=true,
+    frame=single,
+    rulecolor=\color{black!15}
+}
+
+\newtcolorbox{ideaBox}{
+    colback=cBox,
+    colframe=cSub!40,
+    boxrule=0.7pt,
+    arc=2mm,
+    left=2mm,
+    right=2mm,
+    top=1.5mm,
+    bottom=1.5mm
+}
+
+\newtcolorbox{examBox}{
+    colback=yellow!8,
+    colframe=orange!60!black,
+    boxrule=0.7pt,
+    arc=2mm,
+    left=2mm,
+    right=2mm,
+    top=1.5mm,
+    bottom=1.5mm
+}
+
+\title{\textbf{Guía Rápida y Didáctica para Examen}\\[0.2em]
+\large Metodología de la Programación -- POO, Herencia y Polimorfismo\\
+\large (Base Jeroquest)}
+\author{Resumen práctico para 1º de Ingeniería Informática}
+\date{}
+
+\begin{document}
+\maketitle
+\tableofcontents
+\newpage
+
+\section{Cómo usar este documento}
+
+\begin{ideaBox}
+Este material está pensado para preparar exámenes donde te piden añadir un personaje nuevo y modificar su comportamiento.
+\end{ideaBox}
+
+\textbf{Recomendación de uso:}
+\begin{enumerate}[leftmargin=1.2cm]
+    \item Lee primero las secciones 2, 3 y 4.
+    \item Memoriza la receta de la sección 7.
+    \item Practica con los mini-casos de la sección 10.
+    \item Antes de entregar, pasa el checklist de la sección 11.
+\end{enumerate}
+
+\section{Java mínimo que necesitas para este examen}
+
+\subsection{Clase, objeto y método}
+
+\begin{itemize}[leftmargin=0.8cm]
+    \item \textbf{Clase}: plantilla.
+    \item \textbf{Objeto}: instancia real creada con \texttt{new}.
+    \item \textbf{Método}: acción/comportamiento.
+\end{itemize}
+
+\begin{lstlisting}[style=javaStyle,caption={Idea básica}]
+public class Personaje {
+    private String nombre;
+
+    public Personaje(String nombre) {
+        this.nombre = nombre;
+    }
+
+    public void saludar() {
+        System.out.println("Hola, soy " + nombre);
+    }
+}
+\end{lstlisting}
+
+\subsection{Encapsulación}
+
+\begin{itemize}[leftmargin=0.8cm]
+    \item Atributos privados: \texttt{private}.
+    \item Acceso controlado por métodos \texttt{get...()} y \texttt{set...()}.
+    \item Ventaja: proteges estados incorrectos.
+\end{itemize}
+
+\section{Herencia y Polimorfismo (lo que de verdad cae)}
+
+\subsection{Herencia}
+
+\begin{itemize}[leftmargin=0.8cm]
+    \item Si \texttt{Zombie extends Monster}, hereda sus atributos y métodos.
+    \item Puedes \textbf{reutilizar} código y \textbf{especializar} comportamiento.
+\end{itemize}
+
+\begin{lstlisting}[style=javaStyle,caption={Herencia simple}]
+public class Monster extends Character {
+    // comportamiento general de monstruos
+}
+
+public class Zombie extends Monster {
+    // comportamiento especifico de zombis
+}
+\end{lstlisting}
+
+\subsection{Polimorfismo}
+
+\begin{itemize}[leftmargin=0.8cm]
+    \item El juego suele guardar personajes en \texttt{Character[]}.
+    \item Aunque la variable sea \texttt{Character}, se ejecuta el método real del objeto.
+    \item Ejemplo típico: \texttt{defend()} cambia según sea héroe, monstruo, rata, etc.
+\end{itemize}
+
+\begin{lstlisting}[style=javaStyle,caption={Polimorfismo real en runtime}]
+Character c = new Zombie("Z1");
+int heridas = c.defend(3); // llama a Zombie.defend(), no a Character
+\end{lstlisting}
+
+\subsection{Override correcto}
+
+\begin{itemize}[leftmargin=0.8cm]
+    \item Usa \texttt{@Override} siempre.
+    \item Si aprovechas comportamiento padre: \texttt{super.metodo()}.
+\end{itemize}
+
+\begin{lstlisting}[style=javaStyle,caption={Sobrescribir y reutilizar padre}]
+@Override
+public int defend(int impacts) {
+    int wounds = super.defend(impacts);
+    // logica extra
+    return wounds;
+}
+\end{lstlisting}
+
+\section{Interfaces en estos exámenes}
+
+\begin{itemize}[leftmargin=0.8cm]
+    \item Se usan para ``marcar capacidades'' (\texttt{Guard}, \texttt{Suspect}, etc.).
+    \item Ventaja: varias clases distintas pueden compartir contrato.
+\end{itemize}
+
+\begin{lstlisting}[style=javaStyle,caption={Ejemplo de interfaz}]
+public interface Guard {
+    void guard();
+}
+
+public class Goblin extends Monster implements Guard {
+    @Override
+    public void guard() {
+        System.out.println(getName() + " esta vigilando");
+    }
+}
+\end{lstlisting}
+
+\section{Mapa mental de Jeroquest}
+
+\subsection{Flujo de ejecución}
+
+\begin{enumerate}[leftmargin=1.2cm]
+    \item \texttt{JeroquestMain.main()}
+    \item \texttt{Controller.newGame(...)}
+    \item \texttt{Controller.toPlay()}
+    \item Por ronda: \texttt{resolveRound()} + \texttt{nextRound()}
+\end{enumerate}
+
+\subsection{Puntos donde casi siempre hay que tocar}
+
+\begin{itemize}[leftmargin=0.8cm]
+    \item \texttt{units/}: clase nueva del personaje.
+    \item \texttt{logic/Game}: creación inicial de personajes.
+    \item \texttt{logic/Controller}: efectos de inicio/fin de ronda o fin de partida.
+\end{itemize}
+
+\section{Patrones reales vistos en tus enunciados}
+
+\begin{examBox}
+Patrón común: \textbf{nueva clase + 2--4 overrides + estado nuevo + hook en Controller}.
+\end{examBox}
+
+\subsection{Lo que más se repite}
+
+\begin{enumerate}[leftmargin=1.2cm]
+    \item Crear subclase (\texttt{extends Monster/Hero/Character}).
+    \item Definir stats iniciales (MOVEMENT, ATTACK, DEFENCE, BODY).
+    \item Sobrescribir \texttt{toChar()} y \texttt{getImage()}.
+    \item Cambiar lógica en \texttt{isEnemy()}, \texttt{defend()}, \texttt{actionCombat()}, \texttt{resolveTurn()}.
+    \item Añadir atributos de estado: \texttt{fearful}, \texttt{angryTurns}, \texttt{reward}, etc.
+    \item Añadir efectos globales en \texttt{Controller} al final o inicio de ronda.
+\end{enumerate}
+
+\subsection{Casos tipo}
+
+\begin{itemize}[leftmargin=0.8cm]
+    \item \textbf{Zombie}: inmunidad, prioridad de objetivo, degradación al fin de ronda.
+    \item \textbf{DirtyRat}: miedo en defensa, icono dinámico, regeneración al fin de ronda.
+    \item \textbf{Guardian}: neutral, penaliza violentos, interfaces nuevas.
+    \item \textbf{Kangu/Hunter}: estados temporales, listas de objetivos, reglas de recompensa.
+\end{itemize}
+
+\section{Receta de examen en 10 minutos}
+
+\subsection{Paso 1. Crear la clase nueva}
+
+\begin{lstlisting}[style=javaStyle,caption={Plantilla base: monstruo nuevo}]
+public class NewMonster extends Monster {
+    protected static final int MOVEMENT = 4;
+    protected static final int ATTACK = 2;
+    protected static final int DEFENCE = 1;
+    protected static final int BODY = 3;
+
+    public NewMonster(String name) {
+        super(name, MOVEMENT, ATTACK, DEFENCE, BODY);
+    }
+
+    @Override
+    public char toChar() {
+        return 'N';
+    }
+
+    @Override
+    public Icon getImage() {
+        return icon;
+    }
+}
+\end{lstlisting}
+
+\subsection{Paso 2. Implementar el comportamiento especial}
+
+\begin{lstlisting}[style=javaStyle,caption={Ejemplo: enemigo especial}]
+@Override
+public boolean isEnemy(Character c) {
+    return super.isEnemy(c) || (c.getBody() < this.getBody());
+}
+\end{lstlisting}
+
+\begin{lstlisting}[style=javaStyle,caption={Ejemplo: turno condicionado por estado}]
+@Override
+public void resolveTurn() {
+    if (this.fearful) return;
+    super.resolveTurn();
+}
+\end{lstlisting}
+
+\subsection{Paso 3. Conectar con la partida}
+
+\begin{itemize}[leftmargin=0.8cm]
+    \item En \texttt{Game}: crear personajes de ese tipo.
+    \item En \texttt{Controller}: aplicar lógicas de ronda (regenerar, degradar, limpiar estados, etc.).
+\end{itemize}
+
+\begin{lstlisting}[style=javaStyle,caption={Hook típico de fin de ronda}]
+private void nextRound() {
+    // logica extra de fin de ronda
+    for (Character c : currentGame.getCharacters()) {
+        if (!c.isAlive()) continue;
+        if (c instanceof Zombie) {
+            ((Zombie) c).degradation();
+            if (!c.isAlive()) currentGame.getBoard().removePiece(c);
+        }
+    }
+    currentGame.setCurrentRound(currentGame.getCurrentRound() + 1);
+}
+\end{lstlisting}
+
+\section{Mini tutoriales de comportamiento típico}
+
+\subsection{Mini tutorial A: estado booleano (miedo, aturdido, exhausto)}
+
+\begin{lstlisting}[style=javaStyle]
+private boolean fearful; // false al inicio
+
+public boolean isFearful() { return fearful; }
+public void setFearful(boolean fearful) { this.fearful = fearful; }
+\end{lstlisting}
+
+Regla mental: cambia este estado en \texttt{defend()} o en \texttt{resolveTurn()}, y resetea/actualiza al final de ronda.
+
+\subsection{Mini tutorial B: prioridad de objetivos}
+
+\begin{lstlisting}[style=javaStyle]
+@Override
+public boolean actionCombat() {
+    DynamicVectorCharacters targets = validTargets();
+    if (targets.length() == 0) return false;
+
+    Character selected = null;
+    for (int i = 0; i < targets.length(); i++) {
+        if (targets.get(i) instanceof Barbarian) {
+            selected = targets.get(i);
+            break;
+        }
+    }
+    if (selected == null) {
+        selected = targets.get(Dice.roll(targets.length()) - 1);
+    }
+
+    this.combat(selected);
+    return true;
+}
+\end{lstlisting}
+
+\subsection{Mini tutorial C: icono dinámico}
+
+\begin{lstlisting}[style=javaStyle]
+private static Icon normalIcon = new ImageIcon(
+    ClassLoader.getSystemResource("jeroquest/gui/images/rat.png"));
+private static Icon fearfulIcon = new ImageIcon(
+    ClassLoader.getSystemResource("jeroquest/gui/images/rat_scared.png"));
+
+@Override
+public Icon getImage() {
+    return isFearful() ? fearfulIcon : normalIcon;
+}
+\end{lstlisting}
+
+\subsection{Mini tutorial D: interfaces + instanceof}
+
+\begin{lstlisting}[style=javaStyle]
+for (Character c : currentGame.getCharacters()) {
+    if (c instanceof Guard) {
+        ((Guard) c).guard();
+    }
+}
+\end{lstlisting}
+
+\section{Caso guiado: Prueba 2 (Zombie)}
+
+\subsection{Qué te piden realmente}
+
+\begin{enumerate}[leftmargin=1.2cm]
+    \item Clase \texttt{Zombie extends Monster}.
+    \item Stats iniciales concretos.
+    \item Inmunidad en \texttt{defend()}.
+    \item \texttt{toChar()} = \texttt{'Z'} y icono.
+    \item Prioridad de ataque a bárbaros.
+    \item Método \texttt{degradation()}.
+    \item Fin de ronda: degradar zombis vivos y eliminar del tablero si mueren.
+\end{enumerate}
+
+\subsection{Implementación compacta de referencia}
+
+\begin{lstlisting}[style=javaStyle,caption={Fragmentos clave del Zombie}]
+@Override
+public int defend(int impacts) {
+    return super.defend(0); // inmune a impactos
+}
+
+public void degradation() {
+    if (getBody() > 0) setBody(getBody() - 1);
+}
+\end{lstlisting}
+
+\section{Checklist final antes de entregar}
+
+\begin{examBox}
+Pasa esta lista de arriba abajo antes de exportar el ZIP.
+\end{examBox}
+
+\begin{enumerate}[leftmargin=1.2cm]
+    \item Compila sin errores.
+    \item El personaje hereda de la clase correcta.
+    \item Constructor correcto con \texttt{super(...)}.
+    \item \texttt{toChar()} devuelve letra única.
+    \item \texttt{getImage()} apunta al archivo correcto.
+    \item Overrides pedidos implementados (\texttt{defend}, \texttt{isEnemy}, etc.).
+    \item Lógica de ronda añadida en \texttt{Controller} si el enunciado la pide.
+    \item Si hay muerte fuera de combate, se elimina del tablero.
+    \item Si hay estado nuevo, está inicializado y actualizado correctamente.
+    \item \texttt{toString()} actualizado si ayuda a depurar y mostrar info.
+\end{enumerate}
+
+\section{Errores típicos (y cómo evitarlos)}
+
+\begin{itemize}[leftmargin=0.8cm]
+    \item \textbf{Olvidar \texttt{@Override}}: te puede ``funcionar'' pero no estás pisando el método real.
+    \item \textbf{No llamar a \texttt{super}} cuando conviene: duplicas lógica y metes bugs.
+    \item \textbf{No quitar del tablero al morir fuera de combate}: personaje ``fantasma''.
+    \item \textbf{Estado sin reset}: personajes se quedan siempre asustados/enfadados.
+    \item \textbf{Cambiar demasiadas clases}: en examen, cambios mínimos y enfocados.
+\end{itemize}
+
+\section{Plan de estudio exprés (3 días)}
+
+\textbf{Día 1}
+\begin{itemize}[leftmargin=0.8cm]
+    \item Herencia, polimorfismo, override, interfaces.
+    \item Implementa un personaje simple sin reglas especiales.
+\end{itemize}
+
+\textbf{Día 2}
+\begin{itemize}[leftmargin=0.8cm]
+    \item Añade un estado booleano y regla en \texttt{resolveTurn()}.
+    \item Añade lógica de fin de ronda en \texttt{Controller}.
+\end{itemize}
+
+\textbf{Día 3}
+\begin{itemize}[leftmargin=0.8cm]
+    \item Simula examen completo en tiempo real.
+    \item Corrige con checklist.
+\end{itemize}
+
+\section*{Resumen final}
+\addcontentsline{toc}{section}{Resumen final}
+
+Si entiendes estas 4 ideas, estás muy cerca de aprobar con buena nota:
+\begin{enumerate}[leftmargin=1.2cm]
+    \item Heredar bien.
+    \item Sobrescribir sólo lo necesario.
+    \item Mantener el estado del personaje consistente.
+    \item Conectar reglas globales de ronda en \texttt{Controller}.
+\end{enumerate}
+
+\begin{ideaBox}
+Regla de oro de examen: \textbf{primero compilar, luego refinar}. Una versión simple pero correcta puntúa mucho más que una compleja sin terminar.
+\end{ideaBox}
+
+\end{document}
