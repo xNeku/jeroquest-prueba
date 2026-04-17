@@ -14,14 +14,16 @@ import javax.swing.ImageIcon;
  *
  * @author Programming Methodology Professors
  */
-public class Mummy extends Monster {
+public class Mummy extends Monster implements Recompensable, Serious {
 
 	// initial values for the attributes
 	protected static final int MOVEMENT = 4;
 	protected static final int ATTACK = 3;
 	protected static final int DEFENCE = 4;
 	protected static final int BODY = 2;
-
+	
+	private int seriousness;
+	private int recompensa;
 	/**
 	 * Create a mummy from its name
 	 * 
@@ -29,6 +31,7 @@ public class Mummy extends Monster {
 	 */
 	public Mummy(String name) {
 		super(name, MOVEMENT, ATTACK, DEFENCE, BODY);
+		setSeriousness(0);
 	}
 
 	/************************************************
@@ -56,6 +59,39 @@ public class Mummy extends Monster {
 	@Override
 	public Icon getImage() {
 		return icon;
+	}
+
+	@Override
+	public int getSeriousness() {
+		// TODO Auto-generated method stub
+		return seriousness;
+	}
+
+	@Override
+	public void setSeriousness(int seriousness) {
+		this.seriousness = seriousness;
+		
+	}
+	
+	@Override
+	public int defend(int impacts) {
+		int wounds = super.defend(impacts);
+		if ( wounds == 0)
+		setSeriousness(getSeriousness() + 1);
+		return wounds;
+		
+	}
+
+	@Override
+	public int getRecompensable() {
+		// TODO Auto-generated method stub
+		return recompensa;
+	}
+
+	@Override
+	public void setRecompensable(int recompensa) {
+		this.recompensa = recompensa;
+		
 	}
 
 }

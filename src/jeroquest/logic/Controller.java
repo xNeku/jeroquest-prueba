@@ -17,7 +17,7 @@ import jeroquest.units.Monster;
 import jeroquest.units.Zombie;
 import jeroquest.units.DirtyRat;
 import jeroquest.utils.DynamicVectorCharacters;
-
+import jeroquest.units.Hunter;
 /**
  * Class that represents the game Jeroquest and allows to
  * play it. For that it offers a method to create a new game and start the game.
@@ -64,7 +64,12 @@ public class Controller {
 		System.out.println(currentGame);
 
 		MyKeyboard.pressEnter();
-
+		
+		for (Character c : currentGame.getCharacters()) {
+		    if (c instanceof Hunter)
+		        ((Hunter) c).initListaObjetivos();
+		}
+		
 		// resolve the game in successive rounds
 		while (noEndOfGame()) {
 			// resolve the current round

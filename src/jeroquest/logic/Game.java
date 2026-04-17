@@ -11,9 +11,11 @@ import jeroquest.units.Barbarian;
 import jeroquest.units.Character;
 import jeroquest.units.Dwarf;
 import jeroquest.units.Goblin;
+import jeroquest.units.Joker;
 import jeroquest.units.Mummy;
 import jeroquest.units.DirtyRat;
 import jeroquest.units.Zombie;
+import jeroquest.units.Hunter;
 
 /**
  * Class that represents the state of a game and it is defined
@@ -28,6 +30,7 @@ public class Game {
 	private Board board; // where the game takes place
 	private int currentRound; // current round
 	private int totalRounds; // maximum number of rounds to play
+	public int numHunters = 2;
 
 	/**
 	 * Gets the total rounds of the game
@@ -64,7 +67,7 @@ public class Game {
 		board = new Board(rows, columns);
 
 		// create the characters
-		 characters = new Character[numHeroes + numMonsters];
+		 characters = new Character[numHeroes + numMonsters + numHunters];
 		
 		// random heroes
 		for (int x = 0; x < numHeroes; x++)
@@ -82,11 +85,18 @@ public class Game {
 			case 1:
 				characters[numHeroes + y] = new Goblin("Goblin" + y);
 				break;
+			//case 2:
+				//characters[numHeroes + y] = new Zombie("Zombie" + y);
 			case 2:
-				characters[numHeroes + y] = new Zombie("Zombie" + y);
-			case 3:
 				characters[numHeroes + y] = new DirtyRat("Ratilla" + y);
+				break;
+			//case 4:
+				//characters[numHeroes + y] = new Joker("Joker" + y);
 			}
+			
+		}
+		for(int h = 0; h<numHunters;h++) {
+			characters[numHeroes + numMonsters + h] = new Hunter("Hunter" + h, "<NoPlayer>");
 			
 		}
 

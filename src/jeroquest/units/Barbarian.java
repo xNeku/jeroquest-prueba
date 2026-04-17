@@ -14,12 +14,13 @@ import javax.swing.ImageIcon;
  *
  * @author Programming Methodology Professors
  */
-public class Barbarian extends Hero {
+public class Barbarian extends Hero implements Serious {
 	// initial values for the attributes
 	protected static final int MOVEMENT = 7;
 	protected static final int ATTACK = 1;
 	protected static final int DEFENCE = 2;
 	protected static final int BODY = 8;
+	private int seriousness;
 
 	/**
 	 * Create a barbarian from its name and the player name
@@ -29,6 +30,7 @@ public class Barbarian extends Hero {
 	 */
 	public Barbarian(String name, String player) {
 		super(name, MOVEMENT, ATTACK, DEFENCE, BODY, player, new Weapon("Broadsword", 3));
+		setSeriousness(0);
 	}
 
 	/************************************************
@@ -57,5 +59,24 @@ public class Barbarian extends Hero {
 	public Icon getImage() {
 		return icon;
 	}
+
+	@Override
+	public int getSeriousness() {
+		// TODO Auto-generated method stub
+		return seriousness;
+	}
+
+	@Override
+	public void setSeriousness(int seriousness) {
+		this.seriousness = seriousness;
+		
+	}
+	
+	@Override
+	public void resolveTurn() {
+		super.resolveTurn();
+		if ( getWeapon() != null && getBody() == getMaxBody())
+		setSeriousness(getSeriousness() + 1);
+		}
 
 }
