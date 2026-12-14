@@ -15,7 +15,7 @@ export DEBIAN_FRONTEND=noninteractive
 
 SRC=$(cd "$(dirname "$(readlink -f "$0")")" && pwd)
 SERVER_IP=${SERVER_IP:-$(hostname -I | awk '{print $1}')}
-HOSTNAME_NEW=${HOSTNAME_NEW:-servicedesk}
+HOST=$(hostname)
 OPT=/opt/servicedesk
 ETC=/etc/servicedesk
 CRED=/root/servicedesk-credenciales.txt
@@ -25,7 +25,7 @@ c_ok=$'\e[32m'; c_warn=$'\e[33m'; c_err=$'\e[31m'; c_off=$'\e[0m'
 step() { echo; echo "${c_ok}==> $*${c_off}"; echo "==> $*" >> "$LOG"; }
 warn() { echo "${c_warn}AVISO: $*${c_off}"; echo "AVISO: $*" >> "$LOG"; }
 die()  { echo "${c_err}ERROR: $*${c_off}"; exit 1; }
-trap 'echo "${c_err}Fallo en la línea $LINENO. Revisa $LOG y pega la salida a quien te ayude.${c_off}"' ERR
+trap 'echo "${c_err}Fallo en la línea $LINENO. Detalles en $LOG.${c_off}"' ERR
 
 [[ $EUID -eq 0 ]] || die "Ejecuta con sudo: sudo bash $0"
 [[ -f /etc/debian_version ]] || die "Este instalador es para Ubuntu/Debian"
@@ -50,12 +50,9 @@ apt-get install -y -qq \
   prometheus prometheus-node-exporter prometheus-alertmanager \
   apache2-utils stress-ng bc zip curl openssl ca-certificates gnupg jq >> "$LOG" 2>&1
 
-step "Hostname"
-if [[ $(hostname) != "$HOSTNAME_NEW" ]]; then
-  hostnamectl set-hostname "$HOSTNAME_NEW"
-  grep -q "127.0.1.1 $HOSTNAME_NEW" /etc/hosts || echo "127.0.1.1 $HOSTNAME_NEW" >> /etc/hosts
-fi
+step "Hostname (se mantiene el asignado a la máquina)"
 hostnamectl | grep -i hostname
+grep -q "[[:space:]]$HOST\b" /etc/hosts || echo "127.0.1.1 $HOST" >> /etc/hosts
 
 step "Usuario de sistema sin privilegios para la aplicación"
 id servicedesk &>/dev/null || useradd --system --home "$OPT" --shell /usr/sbin/nologin servicedesk
@@ -126,7 +123,7 @@ if [[ ! -f /etc/nginx/ssl/servicedesk.crt ]] || ! openssl x509 -in /etc/nginx/ss
   openssl req -x509 -nodes -newkey rsa:2048 -days 825 -sha256 \
     -keyout /etc/nginx/ssl/servicedesk.key -out /etc/nginx/ssl/servicedesk.crt \
     -subj "/C=ES/O=ServiceDesk/CN=$SERVER_IP" \
-    -addext "subjectAltName=IP:$SERVER_IP,DNS:$HOSTNAME_NEW,DNS:localhost,IP:127.0.0.1" >> "$LOG" 2>&1
+    -addext "subjectAltName=IP:$SERVER_IP,DNS:$HOST,DNS:localhost,IP:127.0.0.1" >> "$LOG" 2>&1
 fi
 chmod 600 /etc/nginx/ssl/servicedesk.key
 openssl x509 -in /etc/nginx/ssl/servicedesk.crt -noout -subject -dates
@@ -246,6 +243,7 @@ else rm -f /etc/ssh/sshd_config.d/servicedesk.conf; warn "Configuración SSH no 
 cat > /etc/fail2ban/jail.d/servicedesk.local <<'EOF'
 [sshd]
 enabled  = true
+backend  = systemd
 maxretry = 6
 findtime = 10m
 bantime  = 15m

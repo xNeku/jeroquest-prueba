@@ -1,7 +1,7 @@
 # Ingeniería de Servicios – Práctica individual
 # Parte 2: Operación y evolución del servicio *ServiceDesk*
 
-**Alumno/a:** [NOMBRE] – [UOXXXXXX]  
+**Alumno/a:** [NOMBRE] – UO284416  
 **Máquina virtual:** 156.35.165.22
 
 > **[RELLENAR]** / **[CAPTURA]** = completar con los resultados reales (están en los logs de `/var/log/servicedesk/evidencias/`).
@@ -185,8 +185,6 @@ Herramienta: **ApacheBench (`ab`)**, ejecutada en la propia VM contra `https://1
 - **Evolución de la latencia:** casi constante mientras no hay saturación; crece de forma lineal con la concurrencia una vez saturado.
 - **Relación carga y recursos:** la CPU sube proporcionalmente a las req/s hasta llegar al 100 % de un núcleo, o de varios. La RAM apenas varía, así que la memoria no es el cuello de botella.
 - **Mejoras posibles:** pool de conexiones a la BD (psycopg_pool), varios *workers* de Uvicorn (con métricas en modo multiproceso), caché de lecturas y escalado horizontal detrás de Nginx (`upstream` con varias instancias).
-
-Como referencia, en un entorno de pruebas de 4 núcleos se obtuvieron ~103 req/s con c=1 (p95 12 ms) y ~178 req/s con c=10 y c=50, donde ya está saturado (p95 de 78 ms a 359 ms).
 
 ## 12. Fase 11 – Política de copias de seguridad
 

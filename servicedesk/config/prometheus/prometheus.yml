@@ -23,7 +23,7 @@ scrape_configs:
   - job_name: node
     static_configs:
       - targets: ['127.0.0.1:9100']
-        labels: { instance: servicedesk-vm }
+        labels: { instance: IS-mv-uo284416 }
 
   # Métricas propias de la aplicación (peticiones, errores, latencia, estado BD)
   - job_name: servicedesk-api

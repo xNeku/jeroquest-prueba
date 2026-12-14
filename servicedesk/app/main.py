@@ -9,7 +9,7 @@ import logging
 import os
 import sys
 import time
-from contextlib import contextmanager
+from contextlib import asynccontextmanager, contextmanager
 from datetime import datetime
 from enum import Enum
 from typing import Optional
@@ -161,7 +161,17 @@ class Comment(CommentIn):
 
 
 # ---------------------------------------------------------------- app
+@asynccontextmanager
+async def lifespan(_app):
+    ok, err = db_ping()
+    log.info("ServiceDesk API %s iniciada. Base de datos: %s", APP_VERSION,
+             "ok" if ok else f"NO DISPONIBLE ({err})")
+    yield
+    log.info("ServiceDesk API detenida")
+
+
 app = FastAPI(
+    lifespan=lifespan,
     title="ServiceDesk API",
     version=APP_VERSION,
     description=(
@@ -204,18 +214,6 @@ async def metrics_middleware(request: Request, call_next):
             log.warning("%s %s -> %s (%.1f ms)", request.method, request.url.path, code, elapsed * 1000)
         else:
             log.info("%s %s -> %s (%.1f ms)", request.method, request.url.path, code, elapsed * 1000)
-
-
-@app.on_event("startup")
-def on_startup():
-    ok, err = db_ping()
-    log.info("ServiceDesk API %s iniciada. Base de datos: %s", APP_VERSION,
-             "ok" if ok else f"NO DISPONIBLE ({err})")
-
-
-@app.on_event("shutdown")
-def on_shutdown():
-    log.info("ServiceDesk API detenida")
 
 
 # ---------------------------------------------------------------- operación

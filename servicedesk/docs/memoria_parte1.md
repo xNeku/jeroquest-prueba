@@ -1,7 +1,7 @@
 # Ingeniería de Servicios – Práctica individual
 # Parte 1: Diseño y despliegue de la plataforma de servicios *ServiceDesk*
 
-**Alumno/a:** [NOMBRE] – [UOXXXXXX]  
+**Alumno/a:** [NOMBRE] – UO284416  
 **Máquina virtual:** 156.35.165.22  
 **Curso:** 2026/2027
 
@@ -23,13 +23,13 @@ Una empresa necesita un servicio de gestión de incidencias, **ServiceDesk**, qu
 
 | Recurso | Valor |
 |---|---|
-| Sistema operativo | [RELLENAR: `lsb_release -d`] |
-| Kernel | [RELLENAR: `uname -r`] |
-| CPU | [RELLENAR: `nproc` núcleos – `lscpu`] |
-| Memoria | [RELLENAR: `free -h`] |
-| Disco | [RELLENAR: `df -h /`] |
+| Sistema operativo | Ubuntu 26.04.1 LTS |
+| Kernel | Linux 7.0.0-15-generic (x86_64) |
+| CPU | 2 núcleos virtuales |
+| Memoria | 1,6 GiB de RAM + 1,2 GiB de swap |
+| Disco | 18 GB (LVM, `/dev/mapper/ubuntu--vg-ubuntu--lv`), 28 % ocupado al inicio |
 | IP | 156.35.165.22 |
-| Hostname | `servicedesk` |
+| Hostname | `IS-mv-uo284416` (asignado con la máquina; se mantiene) |
 
 (Todos estos datos se recogen automáticamente en `sistema/maquina.txt` del zip de entrega.)
 
@@ -55,7 +55,7 @@ Es una arquitectura **multicapa** en la que cada capa solo se comunica con la si
 
 ```mermaid
 flowchart LR
-  subgraph VM["VM 156.35.165.22 (hostname servicedesk)"]
+  subgraph VM["VM 156.35.165.22 (IS-mv-uo284416)"]
     subgraph Público["Expuesto (ufw: 22, 80, 443)"]
       SSH[sshd :22]
       NGX[nginx :80/:443]
@@ -119,7 +119,7 @@ sequenceDiagram
 
 Todo el despliegue se automatiza con `install.sh`. Pasos:
 
-1. **Preparación de la máquina (Fase 1):** `apt update && apt upgrade`, instalación de paquetes, hostname `servicedesk` (`hostnamectl`), creación del usuario de sistema `servicedesk` (sin shell ni contraseña) y firewall.
+1. **Preparación de la máquina (Fase 1):** `apt update && apt upgrade`, instalación de paquetes, comprobación del hostname asignado (`IS-mv-uo284416`, ya correcto e identificativo), creación del usuario de sistema `servicedesk` (sin shell ni contraseña) y firewall.
 2. **Base de datos:** creación del rol y de la base de datos, carga del esquema.
 3. **API:** copia del código a `/opt/servicedesk/app`, entorno virtual en `/opt/servicedesk/venv` y fichero de entorno `/etc/servicedesk/servicedesk.env` (permisos `640 root:servicedesk`) con la cadena de conexión.
 4. **Web, certificado, Nginx y systemd.**
@@ -365,9 +365,12 @@ El servicio queda desplegado y accesible en https://156.35.165.22 con las cuatro
 
 | Problema | Solución |
 |---|---|
-| (Prevención) Los navegadores modernos ignoran el CN y rechazan certificados sin SAN | Se añade `subjectAltName=IP:...` con `-addext` |
-| Nginx no arranca si el sistema no tiene IPv6 (`listen [::]:443`) | Solo se escucha en IPv4 |
-| Sintaxis `listen ... http2` obsoleta en Nginx ≥ 1.25 | El instalador detecta la versión y usa `http2 on;` |
-| `pg_restore` como usuario `postgres` no puede leer `/var/backups/servicedesk` (700 root) | El fichero se pasa por la entrada estándar |
-| (Prevención) Grafana detrás de un subdirectorio (`/grafana/`) genera enlaces y redirecciones incorrectas si no se configura | `GF_SERVER_ROOT_URL` + `serve_from_sub_path=true` |
-| [RELLENAR si surge alguno más] | |
+| Tras actualizar el sistema (`apt upgrade`) y reiniciar, la VM dejó de responder a ping y SSH | Se descartó la VPN y el cliente; se comunicó al profesor, que tiene acceso a la consola del servidor de virtualización. [RELLENAR: causa y solución] |
+| Ubuntu 26.04 trae Python 3.14 y PostgreSQL 18, más recientes que las versiones de referencia de las librerías | Dependencias con versión mínima en lugar de fija y comprobación de la API con Python 3.14 antes de desplegar |
+| FastAPI marca como obsoletos los eventos `on_event("startup"/"shutdown")` | Se usa el mecanismo `lifespan` |
+| Nginx 1.28 avisa de que `listen ... http2` está obsoleto | El instalador detecta la versión y usa la directiva `http2 on;` |
+| Ubuntu 26.04 usa por defecto las coreutils reescritas en Rust (uutils) | Se verificó que las opciones usadas en los scripts (`df --output`, `stat -c`, `sha256sum -c`...) funcionan igual |
+| `pg_restore` ejecutado como `postgres` no puede leer `/var/backups/servicedesk` (permisos 700 de root) | El fichero se pasa por la entrada estándar |
+| Nginx no arranca si el sistema no tiene IPv6 y se configura `listen [::]:443` | Solo se escucha en IPv4, que es la única dirección de la VM |
+| Los navegadores ignoran el CN y rechazan certificados sin SAN | Se añade `subjectAltName=IP:...` con `-addext` |
+| Grafana detrás de un subdirectorio (`/grafana/`) genera enlaces incorrectos si no se configura | `GF_SERVER_ROOT_URL` y `serve_from_sub_path=true` |
