@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Fase 15 / Prueba de recuperación Parte 1: ejecutar justo después de "sudo reboot".
 # Demuestra que todo arranca solo, sin intervención manual.
-source "$(dirname "$0")/common.sh"; need_root
+source "$(dirname "$(readlink -f "$0")")/common.sh"; need_root
 EVID="$EVID_DIR/reinicio_$(date +%Y%m%d-%H%M%S).log"
 say "COMPROBACIÓN TRAS REINICIO"
 run uptime
@@ -12,5 +12,5 @@ for s in postgresql servicedesk-api nginx prometheus prometheus-node-exporter pr
 done
 hr
 say "Esperando 40 s a que Prometheus haga varias recogidas..."; sleep 40
-"$(dirname "$0")/healthcheck.sh" 2>&1 | tee -a "$EVID"
+"$(dirname "$(readlink -f "$0")")/healthcheck.sh" 2>&1 | tee -a "$EVID"
 say "Evidencia: $EVID"

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Comprobación rápida del estado de todo el servicio (para el operador).
 # Uso: sudo healthcheck.sh        Devuelve 0 si todo está OK, 1 si algo falla.
-source "$(dirname "$0")/common.sh"
+source "$(dirname "$(readlink -f "$0")")/common.sh"
 FAIL=0
 ok()  { printf '  \e[32m[ OK ]\e[0m %s\n' "$*"; }
 bad() { printf '  \e[31m[FALLO]\e[0m %s\n' "$*"; FAIL=1; }

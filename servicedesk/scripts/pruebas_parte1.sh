@@ -2,7 +2,7 @@
 # Fase 11 (Parte 1): pruebas funcionales, de integración, de recuperación y de seguridad.
 # Uso: sudo pruebas_parte1.sh [IP_PUBLICA]
 # Genera evidencias en /var/log/servicedesk/evidencias/pruebas_parte1_*.log
-source "$(dirname "$0")/common.sh"; need_root
+source "$(dirname "$(readlink -f "$0")")/common.sh"; need_root
 IP=${1:-$(hostname -I | awk '{print $1}')}
 EVID="$EVID_DIR/pruebas_parte1_$(date +%Y%m%d-%H%M%S).log"
 PASS=0; FAILN=0

@@ -47,5 +47,7 @@ El script se puede ejecutar varias veces sin efectos adversos. Las contraseñas 
 | `sudo sd-incidente 1..4` | Simulación de incidentes (API, base de datos, CPU, disco) |
 | `sudo sd-reinicio` | Comprobación tras reiniciar la máquina |
 | `sudo sd-evidencias` | Empaqueta configuración, logs y evidencias |
+| `sudo sd-todo` | Ejecuta en segundo plano todas las pruebas, la carga, la recuperación y los cuatro incidentes (`sudo sd-todo --ver` para seguirlo) |
+| `sudo sd-resumen` | Muestra en un bloque los resultados de todas las pruebas |
 
 Las evidencias de cada script se guardan en `/var/log/servicedesk/evidencias/`.

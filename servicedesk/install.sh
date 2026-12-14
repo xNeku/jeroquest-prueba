@@ -260,7 +260,7 @@ done
 step "Atajos de comandos"
 for pair in healthcheck:sd-health pruebas_parte1:sd-pruebas loadtest:sd-carga incidente:sd-incidente \
             prueba_recuperacion:sd-recuperacion despues_reinicio:sd-reinicio backup:sd-backup \
-            restore:sd-restore recoger_evidencias:sd-evidencias; do
+            restore:sd-restore recoger_evidencias:sd-evidencias ejecutar_todo:sd-todo resumen:sd-resumen; do
   ln -sf "$OPT/scripts/${pair%%:*}.sh" "/usr/local/bin/${pair##*:}"
 done
 ls -l /usr/local/bin/sd-*

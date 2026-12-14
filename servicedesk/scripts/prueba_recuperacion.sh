@@ -2,7 +2,7 @@
 # Fases 12 y 13: prueba controlada de recuperación y medición del RTO real.
 #   1. Crear información  2. Copia  3. Simular pérdida  4. Restaurar  5. Comprobar
 # Uso: sudo prueba_recuperacion.sh          (PAUSE=1 para parar en cada paso)
-source "$(dirname "$0")/common.sh"; need_root
+source "$(dirname "$(readlink -f "$0")")/common.sh"; need_root
 DIR=$(dirname "$(readlink -f "$0")")
 EVID="$EVID_DIR/recuperacion_$(date +%Y%m%d-%H%M%S).log"
 RTO_OBJ=${RTO_OBJ:-1800}   # 30 minutos

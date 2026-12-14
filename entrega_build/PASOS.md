@@ -10,20 +10,19 @@ sudo SERVER_IP=156.35.165.22 bash jeroquest-prueba/servicedesk/install.sh
 ```
 Pasar la salida final. Contraseñas: `sudo cat /root/servicedesk-credenciales.txt`
 
-## 2. Evidencias (pasar la salida de cada uno)
+## 2. Evidencias
 ```
-sudo sd-health
-sudo sd-pruebas
-sudo sd-carga
-sudo sd-recuperacion
-sudo sd-incidente 1
-sudo sd-incidente 2
-sudo sd-incidente 3
-sudo sd-incidente 4
+sudo sd-todo           # se lanza en segundo plano (~40 min); si se corta el SSH sigue
+sudo sd-todo --ver     # para ver cómo va (Ctrl+C solo deja de mirar)
+```
+Cuando ponga FIN:
+```
 sudo reboot            # esperar 2 min, volver a entrar
 sudo sd-reinicio
+sudo sd-resumen        # pasar toda esta salida
 sudo sd-evidencias     # zip en https://156.35.165.22/entrega/
 ```
+Mientras corre sd-todo, si estás en el Mac, aprovechar para las capturas de Grafana/Alertmanager durante la carga y los incidentes (p2_04, p2_05, p2_06, p2_07).
 
 ## 3. Capturas (desde el Mac, guardarlas con estos nombres)
 Parte 1:

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Recoge configuración, logs de ejemplo y evidencias en un zip para la entrega.
 # El zip queda descargable en https://IP/entrega/ (usuario/contraseña de operación)
-source "$(dirname "$0")/common.sh"; need_root
+source "$(dirname "$(readlink -f "$0")")/common.sh"; need_root
 STAMP=$(date +%Y%m%d-%H%M%S)
 W=$(mktemp -d)/servicedesk-entrega; mkdir -p "$W"/{config,logs,evidencias,sistema}
 cp -r /opt/servicedesk/repo/servicedesk/{app,web,scripts,config,docs} "$W/" 2>/dev/null

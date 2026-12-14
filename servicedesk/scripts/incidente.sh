@@ -6,7 +6,7 @@
 #   2 = Base de datos parada    (systemctl stop postgresql)
 #   3 = CPU elevada             (stress-ng en todos los núcleos)
 #   4 = Disco próximo a llenarse (fichero de relleno hasta superar el 85 %)
-source "$(dirname "$0")/common.sh"; need_root
+source "$(dirname "$(readlink -f "$0")")/common.sh"; need_root
 N=${1:-}; [[ $N =~ ^[1-4]$ ]] || { sed -n 2,9p "$0"; exit 1; }
 EVID="$EVID_DIR/incidente${N}_$(date +%Y%m%d-%H%M%S).log"
 B=$BASE_URL
@@ -17,7 +17,7 @@ estado() {
   say "   up{api}=$(promq 'up{job="servicedesk-api"}')  db_up=$(promq 'servicedesk_db_up')  CPU=$(promq '100*(1-avg(rate(node_cpu_seconds_total{mode="idle"}[1m])))' | cut -c1-5)%  Disco/=$(df / --output=pcent | tail -1 | tr -d ' ')"
 }
 fases() { # $1=nombre alerta, $2=acción recuperación (función)
-  local alert=$1 recover=$2 det t_rec res
+  local alert=$1 recover=$2 det res
   hr; say "2) DETECCIÓN + 3) ALERTA: esperando a que Prometheus dispare '$alert' y llegue a Alertmanager..."
   det=$(wait_alert "$alert" 420); T_ALERT=$(now)
   if [[ $det -ge 0 ]]; then say "   ALERTA '$alert' ACTIVA en Alertmanager tras ${det}s desde el fallo"

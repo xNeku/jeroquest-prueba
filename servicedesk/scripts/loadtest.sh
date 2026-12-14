@@ -3,7 +3,7 @@
 # Ejecuta escalones de concurrencia y registra peticiones/s, latencia, errores,
 # CPU y memoria (leídas de Prometheus) en una tabla CSV.
 # Uso: sudo loadtest.sh [peticiones_por_escalon]
-source "$(dirname "$0")/common.sh"
+source "$(dirname "$(readlink -f "$0")")/common.sh"
 N=${1:-2000}
 LEVELS=${LEVELS:-"1 5 10 25 50 100"}
 URL=${URL:-https://127.0.0.1/api/incidents}
