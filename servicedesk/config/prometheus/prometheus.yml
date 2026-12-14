@@ -1,0 +1,39 @@
+# Prometheus - ServiceDesk
+global:
+  scrape_interval: 15s        # cada cuánto se recogen métricas
+  evaluation_interval: 15s    # cada cuánto se evalúan las reglas de alerta
+  external_labels:
+    service: servicedesk
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ['127.0.0.1:9093']
+
+rule_files:
+  - /etc/prometheus/rules/*.yml
+
+scrape_configs:
+  # El propio Prometheus
+  - job_name: prometheus
+    static_configs:
+      - targets: ['127.0.0.1:9090']
+
+  # Métricas del sistema operativo (CPU, RAM, disco, red, carga)
+  - job_name: node
+    static_configs:
+      - targets: ['127.0.0.1:9100']
+        labels: { instance: servicedesk-vm }
+
+  # Métricas propias de la aplicación (peticiones, errores, latencia, estado BD)
+  - job_name: servicedesk-api
+    metrics_path: /metrics
+    scrape_interval: 10s
+    static_configs:
+      - targets: ['127.0.0.1:8000']
+        labels: { instance: servicedesk-api }
+
+  # Alertmanager
+  - job_name: alertmanager
+    static_configs:
+      - targets: ['127.0.0.1:9093']

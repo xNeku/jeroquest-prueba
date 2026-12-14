@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ServiceDesk</title>
+<style>
+  :root { --bg:#f4f6f9; --card:#fff; --ink:#1d2433; --muted:#667085; --line:#e3e7ee; --accent:#2f6fde; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--ink); }
+  header { background:#1d2433; color:#fff; padding:14px 20px; display:flex; align-items:center; gap:16px; flex-wrap:wrap; }
+  header h1 { font-size:20px; margin:0; }
+  header nav a { color:#c8d3ea; margin-right:14px; text-decoration:none; font-size:14px; }
+  #health { margin-left:auto; font-size:13px; padding:4px 10px; border-radius:20px; background:#475467; }
+  #health.ok { background:#12805c; } #health.bad { background:#c4320a; }
+  main { max-width:1100px; margin:20px auto; padding:0 16px; display:grid; grid-template-columns: 1fr 1fr; gap:18px; }
+  @media (max-width: 800px) { main { grid-template-columns: 1fr; } }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px; }
+  h2 { font-size:16px; margin:0 0 12px; }
+  table { width:100%; border-collapse:collapse; }
+  td, th { text-align:left; padding:7px 6px; border-bottom:1px solid var(--line); font-size:14px; }
+  tr.row { cursor:pointer; } tr.row:hover { background:#f0f4fc; } tr.sel { background:#e3ecfc; }
+  .pill { font-size:12px; padding:2px 8px; border-radius:12px; background:#eef1f6; white-space:nowrap; }
+  .p-critical { background:#fde2dd; color:#a1260c; } .p-high { background:#feecd3; color:#93470b; }
+  .s-open { background:#dbe8fd; } .s-in_progress { background:#fdf3c7; } .s-resolved { background:#d4f3e4; } .s-closed { background:#e7e9ee; }
+  label { display:block; font-size:13px; color:var(--muted); margin:8px 0 3px; }
+  input, textarea, select { width:100%; padding:8px; border:1px solid #cdd3de; border-radius:6px; font:inherit; }
+  textarea { min-height:70px; }
+  button { margin-top:10px; padding:8px 14px; border:0; border-radius:6px; background:var(--accent); color:#fff; font:inherit; cursor:pointer; }
+  button.danger { background:#c4320a; } button.secondary { background:#667085; }
+  .row2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .muted { color:var(--muted); font-size:13px; }
+  .comment { border-left:3px solid var(--accent); padding:4px 10px; margin:8px 0; }
+  #msg { position:fixed; bottom:16px; right:16px; padding:10px 14px; border-radius:8px; color:#fff; display:none; }
+  .filters { display:flex; gap:8px; margin-bottom:8px; } .filters select { width:auto; }
+</style>
+</head>
+<body>
+<header>
+  <h1>ServiceDesk</h1>
+  <nav>
+    <a href="/docs" target="_blank">API (Swagger)</a>
+    <a href="/grafana/" target="_blank">Grafana</a>
+  </nav>
+  <span id="health">comprobando…</span>
+</header>
+
+<main>
+  <section class="card">
+    <h2>Incidencias</h2>
+    <div class="filters">
+      <select id="fStatus" onchange="loadIncidents()">
+        <option value="">Todos los estados</option>
+        <option value="open">Abiertas</option><option value="in_progress">En curso</option>
+        <option value="resolved">Resueltas</option><option value="closed">Cerradas</option>
+      </select>
+      <button class="secondary" style="margin:0" onclick="loadIncidents()">Recargar</button>
+    </div>
+    <table>
+      <thead><tr><th>#</th><th>Título</th><th>Prioridad</th><th>Estado</th></tr></thead>
+      <tbody id="list"></tbody>
+    </table>
+  </section>
+
+  <section>
+    <div class="card" id="detail" style="display:none; margin-bottom:18px"></div>
+
+    <div class="card">
+      <h2>Nueva incidencia</h2>
+      <form onsubmit="createIncident(event)">
+        <label>Título</label><input id="nTitle" required maxlength="200">
+        <label>Descripción</label><textarea id="nDesc"></textarea>
+        <div class="row2">
+          <div><label>Prioridad</label>
+            <select id="nPrio"><option value="low">Baja</option><option value="medium" selected>Media</option>
+              <option value="high">Alta</option><option value="critical">Crítica</option></select></div>
+        </div>
+        <button type="submit">Crear incidencia</button>
+      </form>
+    </div>
+  </section>
+</main>
+<div id="msg"></div>
+
+<script>
+// La interfaz web solo se comunica con la API REST (/api/...). Nunca con la base de datos.
+const API = '/api';
+const ST = {open:'Abierta', in_progress:'En curso', resolved:'Resuelta', closed:'Cerrada'};
+const PR = {low:'Baja', medium:'Media', high:'Alta', critical:'Crítica'};
+let users = [], selected = null;
+
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toast(text, ok = true) {
+  const m = document.getElementById('msg');
+  m.textContent = text; m.style.background = ok ? '#12805c' : '#c4320a'; m.style.display = 'block';
+  clearTimeout(m._t); m._t = setTimeout(() => m.style.display = 'none', 3000);
+}
+async function api(path, opts = {}) {
+  const r = await fetch(API + path, { headers: {'Content-Type':'application/json'}, ...opts });
+  if (!r.ok) {
+    let d = r.statusText; try { d = (await r.json()).detail; } catch {}
+    throw new Error(`${r.status}: ${typeof d === 'string' ? d : JSON.stringify(d)}`);
+  }
+  return r.status === 204 ? null : r.json();
+}
+async function checkHealth() {
+  const h = document.getElementById('health');
+  try {
+    const r = await fetch('/health'); const j = await r.json();
+    h.className = j.status === 'ok' ? 'ok' : 'bad';
+    h.textContent = j.status === 'ok' ? 'Servicio OK' : 'Servicio degradado (BD: ' + j.database + ')';
+  } catch { h.className = 'bad'; h.textContent = 'API no disponible'; }
+}
+async function loadIncidents() {
+  const s = document.getElementById('fStatus').value;
+  try {
+    const list = await api('/incidents' + (s ? '?status_filter=' + s : ''));
+    document.getElementById('list').innerHTML = list.map(i => `
+      <tr class="row ${i.id === selected ? 'sel' : ''}" onclick="showIncident(${i.id})">
+        <td>${i.id}</td><td>${esc(i.title)}</td>
+        <td><span class="pill p-${i.priority}">${PR[i.priority]}</span></td>
+        <td><span class="pill s-${i.status}">${ST[i.status]}</span></td></tr>`).join('')
+      || '<tr><td colspan="4" class="muted">No hay incidencias</td></tr>';
+  } catch (e) { toast('Error al cargar: ' + e.message, false); }
+}
+async function showIncident(id) {
+  selected = id;
+  try {
+    const [i, comments] = await Promise.all([api('/incidents/' + id), api('/incidents/' + id + '/comments')]);
+    const d = document.getElementById('detail');
+    d.style.display = 'block';
+    d.innerHTML = `
+      <h2>#${i.id} · ${esc(i.title)}</h2>
+      <p>${esc(i.description) || '<span class="muted">Sin descripción</span>'}</p>
+      <p class="muted">Creada: ${new Date(i.created_at).toLocaleString()} · Actualizada: ${new Date(i.updated_at).toLocaleString()}</p>
+      <div class="row2">
+        <div><label>Estado</label><select id="eStatus">${Object.entries(ST).map(([k,v]) =>
+          `<option value="${k}" ${k===i.status?'selected':''}>${v}</option>`).join('')}</select></div>
+        <div><label>Prioridad</label><select id="ePrio">${Object.entries(PR).map(([k,v]) =>
+          `<option value="${k}" ${k===i.priority?'selected':''}>${v}</option>`).join('')}</select></div>
+      </div>
+      <button onclick="updateIncident(${i.id})">Guardar cambios</button>
+      <button class="danger" onclick="deleteIncident(${i.id})">Eliminar</button>
+      <h2 style="margin-top:18px">Comentarios (${comments.length})</h2>
+      ${comments.map(c => `<div class="comment"><b>${esc(c.user_name)}</b>
+        <span class="muted">${new Date(c.created_at).toLocaleString()}</span><br>${esc(c.comment)}</div>`).join('')
+        || '<p class="muted">Sin comentarios</p>'}
+      <label>Usuario</label><select id="cUser">${users.map(u => `<option value="${u.id}">${esc(u.name)}</option>`).join('')}</select>
+      <label>Comentario</label><textarea id="cText"></textarea>
+      <button onclick="addComment(${i.id})">Añadir comentario</button>`;
+    loadIncidents();
+  } catch (e) { toast('Error: ' + e.message, false); }
+}
+async function createIncident(ev) {
+  ev.preventDefault();
+  try {
+    const i = await api('/incidents', { method:'POST', body: JSON.stringify({
+      title: nTitle.value, description: nDesc.value, priority: nPrio.value }) });
+    ev.target.reset(); toast('Incidencia #' + i.id + ' creada'); showIncident(i.id);
+  } catch (e) { toast('Error: ' + e.message, false); }
+}
+async function updateIncident(id) {
+  try {
+    await api('/incidents/' + id, { method:'PUT', body: JSON.stringify({ status: eStatus.value, priority: ePrio.value }) });
+    toast('Incidencia actualizada'); showIncident(id);
+  } catch (e) { toast('Error: ' + e.message, false); }
+}
+async function deleteIncident(id) {
+  if (!confirm('¿Eliminar la incidencia #' + id + '?')) return;
+  try {
+    await api('/incidents/' + id, { method:'DELETE' });
+    selected = null; document.getElementById('detail').style.display = 'none';
+    toast('Incidencia eliminada'); loadIncidents();
+  } catch (e) { toast('Error: ' + e.message, false); }
+}
+async function addComment(id) {
+  if (!cText.value.trim()) return;
+  try {
+    await api('/incidents/' + id + '/comments', { method:'POST', body: JSON.stringify({ user_id: +cUser.value, comment: cText.value }) });
+    toast('Comentario añadido'); showIncident(id);
+  } catch (e) { toast('Error: ' + e.message, false); }
+}
+(async () => {
+  checkHealth(); setInterval(checkHealth, 10000);
+  try { users = await api('/users'); } catch {}
+  loadIncidents();
+})();
+</script>
+</body>
+</html>

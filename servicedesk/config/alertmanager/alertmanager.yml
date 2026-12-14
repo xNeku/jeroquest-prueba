@@ -1,0 +1,28 @@
+# Alertmanager - ServiceDesk
+# Todas las alertas se envían al receptor webhook local (servicedesk-notifier),
+# que las registra en /var/log/servicedesk-alerts/alerts.log y las reenvía
+# al móvil mediante ntfy (si está configurado).
+route:
+  receiver: servicedesk-webhook
+  group_by: ['alertname']
+  group_wait: 10s        # espera inicial para agrupar alertas relacionadas
+  group_interval: 1m     # cada cuánto se notifican cambios en un grupo
+  repeat_interval: 1h    # recordatorio si la alerta sigue activa
+  routes:
+    - matchers: [ 'severity="critical"' ]
+      receiver: servicedesk-webhook
+      group_wait: 5s
+      repeat_interval: 30m
+
+receivers:
+  - name: servicedesk-webhook
+    webhook_configs:
+      - url: http://127.0.0.1:9095/alert
+        send_resolved: true
+
+# Si la API está caída no tiene sentido avisar además de latencia/errores
+inhibit_rules:
+  - source_matchers: [ 'alertname="ServiceDeskAPIDown"' ]
+    target_matchers: [ 'alertname=~"ServiceDeskHighErrorRate|ServiceDeskHighLatency|ServiceDeskDatabaseDown"' ]
+  - source_matchers: [ 'alertname="ServiceDeskDatabaseDown"' ]
+    target_matchers: [ 'alertname="ServiceDeskHighErrorRate"' ]

@@ -1,0 +1,9 @@
+[Unit]
+Description=Copia de seguridad de la base de datos ServiceDesk (pg_dump)
+After=postgresql.service
+Requires=postgresql.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/servicedesk/scripts/backup.sh
+SyslogIdentifier=servicedesk-backup

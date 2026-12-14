@@ -1,0 +1,20 @@
+[Unit]
+Description=ServiceDesk - receptor de alertas (webhook de Alertmanager -> log + móvil)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+DynamicUser=yes
+EnvironmentFile=-/etc/servicedesk/notifier.env
+ExecStart=/usr/bin/python3 /opt/servicedesk/scripts/notifier.py
+LogsDirectory=servicedesk-alerts
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+SyslogIdentifier=servicedesk-notifier
+
+[Install]
+WantedBy=multi-user.target

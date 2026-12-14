@@ -1,0 +1,96 @@
+# Reglas de alerta de ServiceDesk
+# Severidades: critical = el servicio no funciona / pérdida de datos inminente
+#              warning  = degradación, requiere atención pero el servicio funciona
+groups:
+  - name: servicedesk-servicio
+    rules:
+      - alert: ServiceDeskAPIDown
+        expr: up{job="servicedesk-api"} == 0
+        for: 1m
+        labels: { severity: critical }
+        annotations:
+          summary: "API de ServiceDesk caída"
+          description: "Prometheus no puede obtener métricas de la API (127.0.0.1:8000) desde hace más de 1 minuto. Revisar: systemctl status servicedesk-api / journalctl -u servicedesk-api"
+
+      - alert: ServiceDeskDatabaseDown
+        expr: servicedesk_db_up == 0
+        for: 30s
+        labels: { severity: critical }
+        annotations:
+          summary: "Base de datos PostgreSQL no disponible"
+          description: "La API no consigue conectar con PostgreSQL desde hace más de 30 s. /health devuelve 503. Revisar: systemctl status postgresql"
+
+      - alert: ServiceDeskHighErrorRate
+        expr: |
+          (
+            sum(rate(servicedesk_http_requests_total{status=~"5.."}[2m]))
+            /
+            clamp_min(sum(rate(servicedesk_http_requests_total[2m])), 0.001)
+          ) > 0.05
+          and sum(rate(servicedesk_http_requests_total[2m])) > 0.05
+        for: 1m
+        labels: { severity: critical }
+        annotations:
+          summary: "Tasa de errores HTTP 5xx elevada"
+          description: "Más del 5 % de las peticiones a la API terminan en error 5xx (valor actual {{ $value | humanizePercentage }})."
+
+      - alert: ServiceDeskHighLatency
+        expr: |
+          histogram_quantile(0.95,
+            sum by (le) (rate(servicedesk_http_request_duration_seconds_bucket{path!="/health"}[2m]))
+          ) > 1
+        for: 2m
+        labels: { severity: warning }
+        annotations:
+          summary: "Latencia p95 de la API por encima de 1 s"
+          description: "El 5 % de las peticiones tarda más de 1 s (p95 = {{ $value | humanizeDuration }})."
+
+      - alert: ServiceDeskBackupTooOld
+        expr: time() - servicedesk_backup_last_success_timestamp_seconds > 7 * 3600
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: "No hay copia de seguridad reciente"
+          description: "La última copia correcta tiene más de 7 h (la política es cada 6 h). El RPO está en riesgo."
+
+  - name: servicedesk-infraestructura
+    rules:
+      - alert: HighCPUUsage
+        expr: 100 * (1 - avg(rate(node_cpu_seconds_total{mode="idle"}[1m]))) > 90
+        for: 2m
+        labels: { severity: warning }
+        annotations:
+          summary: "CPU por encima del 90 %"
+          description: "Uso medio de CPU {{ $value | printf \"%.1f\" }} % durante más de 2 minutos."
+
+      - alert: HighMemoryUsage
+        expr: 100 * (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) > 90
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: "Memoria RAM por encima del 90 %"
+          description: "Uso de memoria {{ $value | printf \"%.1f\" }} %."
+
+      - alert: DiskAlmostFull
+        expr: 100 * (1 - node_filesystem_avail_bytes{mountpoint="/",fstype!~"tmpfs|overlay"} / node_filesystem_size_bytes{mountpoint="/",fstype!~"tmpfs|overlay"}) > 85
+        for: 1m
+        labels: { severity: warning }
+        annotations:
+          summary: "Disco raíz por encima del 85 %"
+          description: "El sistema de ficheros / está al {{ $value | printf \"%.1f\" }} %."
+
+      - alert: DiskCritical
+        expr: 100 * (1 - node_filesystem_avail_bytes{mountpoint="/",fstype!~"tmpfs|overlay"} / node_filesystem_size_bytes{mountpoint="/",fstype!~"tmpfs|overlay"}) > 95
+        for: 1m
+        labels: { severity: critical }
+        annotations:
+          summary: "Disco raíz por encima del 95 %"
+          description: "PostgreSQL puede dejar de escribir. Liberar espacio inmediatamente."
+
+      - alert: NodeExporterDown
+        expr: up{job="node"} == 0
+        for: 1m
+        labels: { severity: warning }
+        annotations:
+          summary: "Node Exporter no responde"
+          description: "Se han perdido las métricas del sistema operativo."

@@ -1,0 +1,36 @@
+[Unit]
+Description=ServiceDesk API REST (FastAPI + Uvicorn)
+Documentation=https://localhost/docs
+After=network-online.target postgresql.service
+Wants=network-online.target postgresql.service
+
+[Service]
+Type=simple
+User=servicedesk
+Group=servicedesk
+WorkingDirectory=/opt/servicedesk/app
+EnvironmentFile=/etc/servicedesk/servicedesk.env
+ExecStart=/opt/servicedesk/venv/bin/uvicorn main:app --host 127.0.0.1 --port 8000 --no-access-log --proxy-headers
+Restart=on-failure
+RestartSec=3
+# Si falla 5 veces en 60 s systemd deja de reintentar (evita bucles)
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+# Endurecimiento (mínimo privilegio)
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+ReadOnlyPaths=/opt/servicedesk
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=servicedesk-api
+
+[Install]
+WantedBy=multi-user.target
